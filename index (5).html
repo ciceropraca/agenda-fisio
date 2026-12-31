@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agenda Fisio — protótipo</title>
+<meta name="claude:search" content="Protótipo de agenda para consultório de fisioterapia. A paciente escolhe, por dia da semana, os horários em que pode vir e envia. A fisioterapeuta aceita os horários, bloqueia períodos e registra a evolução pela escala de dor EVA.">
+<style>
+:root{--bg:#f5f7f6;--card:#fff;--ink:#1d2a26;--muted:#5b6b66;--brand:#0f766e;--line:#e2e8e6;--danger:#b91c1c;--ok:#15803d}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{background:var(--brand);color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header h1{font-size:17px;margin:0}
+.seg{display:inline-flex;background:rgba(255,255,255,.18);border-radius:8px;padding:3px}
+.seg button{background:none;border:0;color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font:inherit;font-weight:600}
+.seg button.on{background:#fff;color:var(--brand)}
+.tabs{display:flex;gap:4px;padding:10px 16px 0;flex-wrap:wrap;border-bottom:1px solid var(--line);background:#fff}
+.tabs button{background:none;border:0;padding:8px 12px;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;font:inherit;font-weight:600}
+.tabs button.on{color:var(--brand);border-bottom-color:var(--brand)}
+main{padding:16px;max-width:1100px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{background:var(--brand);color:#fff;border:1px solid var(--brand);border-radius:8px;padding:8px 12px;cursor:pointer;font:inherit;font-weight:600}
+.btn.alt{background:#fff;color:var(--brand)}
+.btn.danger{background:var(--danger);border-color:var(--danger)}
+.btn.sm{padding:5px 9px;font-size:12px}
+.btn.big{font-size:18px;padding:14px 18px;border-radius:12px}
+input,select,textarea{font:inherit;padding:7px 9px;border:1px solid #cbd5d1;border-radius:8px;background:#fff;color:var(--ink)}
+label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.muted{color:var(--muted)}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700}
+.p-ok{background:#dcfce7;color:var(--ok)}
+.p-pend{background:#fef3c7;color:#b45309}
+.p-rem{background:#dbeafe;color:#1d4ed8}
+.hide{display:none!important}
+.grid{display:grid;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;user-select:none}
+.hcell{background:#f0f5f3;font-weight:700;text-align:center;padding:6px;font-size:12px;border-bottom:1px solid var(--line)}
+.tcell{font-size:11px;color:var(--muted);padding:2px 6px;border-bottom:1px solid #f0f2f1;border-right:1px solid var(--line);text-align:right}
+.cell{border-bottom:1px solid #f0f2f1;border-right:1px solid #f0f2f1;cursor:pointer}
+.cell:hover{background:#f0fdfa}
+.ev{margin:1px;border-radius:6px;padding:3px 5px;font-size:11px;overflow:hidden;border-left:4px solid var(--brand);background:#ccfbf1;cursor:pointer;line-height:1.25}
+.ev.bl{background:repeating-linear-gradient(45deg,#e5e7eb,#e5e7eb 6px,#f3f4f6 6px,#f3f4f6 12px);border-left-color:#6b7280}
+.ev.rem{background:#dbeafe;border-left-color:#2563eb}
+.sugg{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;flex-wrap:wrap}
+.log{font-family:ui-monospace,Menlo,monospace;font-size:12px;max-height:260px;overflow:auto;background:#0f172a;color:#e2e8f0;border-radius:10px;padding:10px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:none;max-width:90vw;z-index:9;font-size:16px}
+.kpi{display:flex;gap:10px;flex-wrap:wrap}
+.kpi div{flex:1;min-width:140px;background:#f8fafa;border:1px solid var(--line);border-radius:10px;padding:10px}
+.kpi b{font-size:20px;display:block}
+.note{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px;font-size:13px;margin:8px 0}
+#patient{font-size:18px}
+.daybtn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:2px solid #cbd5d1;border-radius:12px;padding:16px;font:inherit;font-size:19px;font-weight:700;margin-top:10px;cursor:pointer;color:var(--ink);text-align:left}
+.daybtn.open{border-color:var(--brand);background:#f0fdfa}
+.daybtn small{font-size:16px;font-weight:600;color:var(--muted)}
+.timegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px 2px 4px}
+.tbtn{border:2px solid #cbd5d1;background:#fff;border-radius:10px;padding:14px 6px;font:inherit;font-size:19px;cursor:pointer;color:var(--ink)}
+.tbtn.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+.okbox{background:#dcfce7;border:2px solid #86efac;border-radius:12px;padding:16px;font-size:19px;font-weight:600;color:#14532d;margin-bottom:14px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:18px;flex-wrap:wrap}
+.item:last-child{border-bottom:0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Agenda Fisio</h1>
+  <div class="row">
+    <button id="logout" class="btn alt sm hide" data-act="logout" style="background:transparent;color:#fff;border-color:#fff">Sair</button>
+  </div>
+</header>
+
+<div id="login" class="hide"><main style="max-width:440px">
+  <div class="card">
+    <h2>Entrar</h2>
+    <p class="muted">Digite seu e-mail. Enviamos um código de 6 dígitos para você entrar.</p>
+    <div class="row"><input id="loginEmail" type="email" placeholder="seu@email.com" style="flex:1;min-width:200px"><button class="btn" data-act="sendotp">Enviar código</button></div>
+    <div class="row" style="margin-top:12px"><input id="loginCode" inputmode="numeric" placeholder="Código de 6 dígitos" style="flex:1;min-width:200px"><button class="btn" data-act="verifyotp">Entrar</button></div>
+    <p id="loginMsg" class="muted"></p>
+  </div>
+</main></div>
+
+<div id="noaccess" class="hide"><main style="max-width:440px">
+  <div class="card"><h2>Sem acesso</h2><p>Esta conta ainda não tem acesso à agenda. Peça à clínica para liberar.</p></div>
+</main></div>
+
+<div id="physio" class="hide">
+  <nav class="tabs">
+    <button data-act="tab" data-v="agenda" class="on">Agenda</button>
+    <button data-act="tab" data-v="solic">Solicitações</button>
+    <button data-act="tab" data-v="pac">Pacientes e evolução</button>
+    <button data-act="tab" data-v="fin">Financeiro</button>
+    <button data-act="tab" data-v="integ">Integrações</button>
+  </nav>
+  <main>
+    <section id="t-agenda"></section>
+    <section id="t-solic" class="hide"></section>
+    <section id="t-pac" class="hide"></section>
+    <section id="t-integ" class="hide"></section>
+    <section id="t-fin" class="hide"></section>
+  </main>
+</div>
+
+<div id="patient" class="hide">
+  <main id="patientMain"></main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+const SB_URL='https://hfpwuijlqydfmtbdeafp.supabase.co';
+const SB_KEY='sb_publishable_J2ip-G5ai81-YprGEsqakQ_ojN451Hs';
+const PAGE_URL='https://claude.ai/artifact/AnnwnFQbLViCV6bYEPsQMj';
+const SITE_URL='https://ciceropraca.github.io/agenda-fisio/';
+const PARAMS=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1));
+const PATIENT_TOKEN=PARAMS.get('p')||'';
+const PATIENT=!!PATIENT_TOKEN;
+const DB=(typeof supabase!=='undefined')?supabase.createClient(SB_URL,SB_KEY):null;
+const START_MIN=480,END_MIN=1080,STEP=30,DUR=90;
+const DEMO_TODAY='2026-12-31',DEMO_WEEK='2027-01-04',DEMO_NOW='2026-12-31 14:00';
+const LBL=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const LONG=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const uid=()=>(globalThis.crypto&&crypto.randomUUID)?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)});
+const toMin=h=>{const[a,b]=h.split(':').map(Number);return a*60+b};
+const toHHMM=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const addDays=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const dow=iso=>new Date(iso+'T00:00:00Z').getUTCDay();
+const dowIdx=iso=>(dow(iso)+6)%7;
+const fmtDay=iso=>LBL[dow(iso)]+' '+iso.slice(8,10)+'/'+iso.slice(5,7);
+const fmtLong=iso=>LONG[dow(iso)]+', '+iso.slice(8,10)+'/'+iso.slice(5,7);
+const fmtFull=iso=>iso.split('-').reverse().join('/');
+const weekDays=ws=>[0,1,2,3,4,5].map(i=>addDays(ws,i));
+const rangeDates=(from,n)=>{const o=[];for(let i=0;i<n;i++){const d=addDays(from,i);if(dow(d)!==0)o.push(d)}return o};
+const HOURS=[...Array(20)].map((_,i)=>toHHMM(START_MIN+i*STEP));
+const PAT_TIMES=HOURS.slice(0,18);
+function cellsFor(date,from,to){const o=[];for(let m=toMin(from);m<toMin(to);m+=STEP)o.push(date+'|'+toHHMM(m));return o}
+
+const INITIAL={
+  patients:[
+    {id:'p1',name:'Ana Souza',phone:'+55 79 99111-0001',valor:150,evals:[
+      {date:'2026-11-02',eva:7,note:'Dor lombar após carga; início do tratamento',exam:'RM_lombar.pdf'},
+      {date:'2026-11-23',eva:5,note:'Melhora da mobilidade; fortalecimento de core',exam:''},
+      {date:'2026-12-14',eva:3,note:'Retorno às atividades leves',exam:''}]},
+    {id:'p2',name:'Bruno Lima',phone:'+55 79 99111-0002',valor:180,evals:[{date:'2026-12-07',eva:6,note:'Entorse de tornozelo, 2 semanas',exam:'RX_tornozelo.jpg'}]},
+    {id:'p3',name:'Carla Mendes',phone:'+55 79 99111-0003',valor:150,evals:[]}
+  ],
+  appts:[
+    {id:'a1',pid:'p1',date:'2027-01-04',start:'08:00',dur:90,status:'confirmado'},
+    {id:'a2',pid:'p2',date:'2027-01-05',start:'14:00',dur:90,status:'confirmado'},
+    {id:'b1',pid:null,date:'2027-01-06',start:'12:00',dur:60,status:'bloqueado',note:'Almoço'}
+  ],
+  cancelled:[],
+  requests:[{id:'r1',pid:'p2',ws:DEMO_WEEK,cells:[...cellsFor('2027-01-07','14:00','18:00'),...cellsFor('2027-01-08','08:00','12:00')],status:'pendente'}],
+  chan:{Push:true,WhatsApp:true,SMS:true},
+  log:[{h:'--:--',canal:'Sistema',texto:'Protótipo iniciado com dados de exemplo.'}]
+};
+
+let S={patients:[],appts:[],requests:[],cancelled:[],chan:{Push:true,WhatsApp:true,SMS:true},log:[]};
+
+/* ---------- Sincronização com o Supabase ---------- */
+const ORDER=['patients','appointments','requests','cancelled_appointments','patient_records','evaluations'];
+const KEYS={patients:'id',appointments:'id',requests:'id',cancelled_appointments:'id',patient_records:'patient_id',evaluations:'id'};
+// converte o estado local nas linhas do banco (mesma forma usada ao ler e ao comparar)
+function rowsOf(){
+  const pats=S.patients;
+  return {
+    patients: pats.map(p=>({id:p.id,name:p.name,phone:p.phone||'',valor:Number(p.valor)||0})),
+    appointments: S.appts.map(a=>({id:a.id,patient_id:a.pid||null,date:a.date,start:a.start,dur:a.dur,status:a.status,note:a.note||null})),
+    requests: S.requests.map(r=>({id:r.id,patient_id:r.pid,week:r.ws,cells:r.cells,status:r.status})),
+    cancelled_appointments: (S.cancelled||[]).map(c=>({id:c.id,patient_id:c.pid||null,date:c.date,start:c.start,cancelled_on:c.cancelledAt||null})),
+    patient_records: pats.filter(p=>p.ficha).map(p=>({patient_id:p.id,idade:p.ficha.idade??null,peso:p.ficha.peso??null,altura:p.ficha.altura??null,pas:p.ficha.pas??null,pad:p.ficha.pad??null,fazia:p.ficha.fazia||null,nao_fazia:p.ficha.naoFazia||null})),
+    evaluations: pats.flatMap(p=>p.evals.map(e=>{e.id=e.id||uid();return {id:e.id,patient_id:p.id,date:e.date,eva:e.eva,note:e.note||null,exam:e.exam||null}}))
+  };
+}
+function snapshot(){const r=rowsOf();const o={};ORDER.forEach(t=>{o[t]=new Map(r[t].map(x=>[x[KEYS[t]],JSON.stringify(x)]))});return o}
+let synced=null,lastSig='',needRender=false,pendingPush=false,pushBusy=false,pushAgain=false,pushTimer=null;
+// salva na fisioterapeuta: só envia o que mudou e apaga o que foi removido
+async function pushPhysio(){
+  if(pushBusy){pushAgain=true;return}
+  pushBusy=true;pendingPush=false;
+  try{
+    const now=rowsOf();
+    for(const t of ORDER){
+      const k=KEYS[t],prev=synced[t];
+      const changed=now[t].filter(x=>prev.get(x[k])!==JSON.stringify(x));
+      const keys=new Set(now[t].map(x=>x[k]));
+      const removed=[...prev.keys()].filter(id=>!keys.has(id));
+      if(removed.length){const r=await DB.from(t).delete().in(k,removed);if(r.error)throw r.error}
+      if(changed.length){const r=await DB.from(t).upsert(changed,{onConflict:k});if(r.error)throw r.error}
+      removed.forEach(id=>prev.delete(id));
+      changed.forEach(x=>prev.set(x[k],JSON.stringify(x)));
+    }
+  }catch(e){pendingPush=true;toast('Não consegui salvar. Tente de novo em instantes.');console.error(e)}
+  finally{pushBusy=false}
+  if(pushAgain){pushAgain=false;pushPhysio()}
+}
+function save(){
+  if(PATIENT){patientSync();return}
+  if(!synced)return;
+  pendingPush=true;clearTimeout(pushTimer);pushTimer=setTimeout(pushPhysio,250);
+}
+// lê tudo do banco para a fisioterapeuta
+async function pullPhysio(){
+  const [pa,ap,rq,ca,re,ev]=await Promise.all([
+    DB.from('patients').select('id,name,phone,valor').order('name'),
+    DB.from('appointments').select('id,patient_id,date,start,dur,status,note'),
+    DB.from('requests').select('id,patient_id,week,cells,status'),
+    DB.from('cancelled_appointments').select('id,patient_id,date,start,cancelled_on'),
+    DB.from('patient_records').select('patient_id,idade,peso,altura,pas,pad,fazia,nao_fazia'),
+    DB.from('evaluations').select('id,patient_id,date,eva,note,exam').order('date')
+  ]);
+  for(const r of [pa,ap,rq,ca,re,ev])if(r.error)throw r.error;
+  const fich={};
+  re.data.forEach(x=>{fich[x.patient_id]={idade:x.idade,peso:x.peso==null?null:Number(x.peso),altura:x.altura,pas:x.pas,pad:x.pad,fazia:x.fazia||'',naoFazia:x.nao_fazia||''}});
+  S.patients=pa.data.map(p=>({id:p.id,name:p.name,phone:p.phone||'',valor:Number(p.valor)||0,evals:[],ficha:fich[p.id]}));
+  const byId=Object.fromEntries(S.patients.map(p=>[p.id,p]));
+  ev.data.forEach(e=>{const p=byId[e.patient_id];if(p)p.evals.push({id:e.id,date:e.date,eva:e.eva,note:e.note||'',exam:e.exam||''})});
+  S.appts=ap.data.map(a=>({id:a.id,pid:a.patient_id,date:a.date,start:a.start.slice(0,5),dur:a.dur,status:a.status,note:a.note||undefined}));
+  S.requests=rq.data.map(r=>({id:r.id,pid:r.patient_id,ws:r.week,cells:r.cells||[],status:r.status}));
+  S.cancelled=ca.data.map(c=>({id:c.id,pid:c.patient_id,date:c.date,start:c.start.slice(0,5),dur:DUR,status:'cancelado',cancelledAt:c.cancelled_on}));
+  if(!S.patients.some(p=>p.id===ui.pacId))ui.pacId=S.patients[0]?S.patients[0].id:'';
+  synced=snapshot();
+  const sig=JSON.stringify(rowsOf());
+  if(sig!==lastSig){lastSig=sig;needRender=true}
+}
+// atualiza sozinho a cada 15 s, sem mexer enquanto há algo não salvo
+async function backgroundTick(){
+  if(pendingPush||pushBusy||PATIENT||!DB)return;
+  try{await pullPhysio()}catch(e){return}
+  maybeRender();
+}
+function maybeRender(){
+  if(!needRender)return;
+  const el=document.activeElement;
+  if(el&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))return;
+  needRender=false;renderAll();
+}
+// paciente: carrega a própria agenda pelo link
+async function loadPatient(){
+  const r=await DB.rpc('patient_agenda',{p_token:PATIENT_TOKEN});
+  if(r.error)throw r.error;
+  const d=r.data;
+  S.patients=[{id:'me',name:d.nome,phone:'',valor:0,evals:[]}];
+  ui.pid='me';
+  const mine=(d.consultas||[]).map(c=>({id:c.id,pid:'me',date:c.date,start:c.start.slice(0,5),dur:DUR,status:c.status}));
+  const occ=(d.ocupados||[]).map((o,i)=>({id:'occ'+i,pid:'_occ',date:o.date,start:o.start.slice(0,5),dur:o.dur||DUR,status:'bloqueado',note:'Ocupado'}));
+  S.appts=[...mine,...occ];
+  S.requests=(d.pedidos||[]).map(x=>({id:x.id,pid:'me',ws:x.week,cells:x.cells||[],status:x.status}));
+  S.cancelled=[];
+}
+// paciente: envia pedidos novos e remarcações, depois recarrega
+async function patientSync(){
+  if(patientSync.busy)return;
+  patientSync.busy=true;
+  let erro='';
+  try{
+    for(const r of S.requests.filter(x=>x._new)){
+      const res=await DB.rpc('patient_pedido',{p_token:PATIENT_TOKEN,p_week:r.ws,p_cells:r.cells});
+      if(res.error)throw res.error;
+    }
+    for(const a of S.appts.filter(x=>x._mv&&x.pid==='me')){
+      const res=await DB.rpc('patient_remarcar',{p_token:PATIENT_TOKEN,p_appt:a.id,p_date:a.date,p_start:a.start});
+      if(res.error){erro=/ocupado/.test(res.error.message)?'Esse horário acabou de ser ocupado. Escolha outro.':'Não consegui remarcar. Tente de novo.';break}
+    }
+  }catch(e){erro='Não consegui enviar. Tente de novo.'}
+  finally{patientSync.busy=false}
+  try{await loadPatient()}catch(e){console.error(e)}
+  if(erro)toast(erro);
+  renderAll();
+}
+const ui={role:PATIENT?'patient':'physio',tab:'agenda',weekStart:DEMO_WEEK,pWeek:DEMO_WEEK,pid:PATIENT?'me':'',pacId:'',link:null,avSel:new Set(),reschedId:null,selAppt:null,openDay:null,sent:false,allOpen:false,remDay:DEMO_WEEK,finMonth:DEMO_WEEK.slice(0,7),batchOff:[],batchMsg:'Bom dia, {nome}! Lembrete: sua consulta hoje às {hora}. Para remarcar, acesse: {link}',sec:{intro:true,avail:true,chosen:true,mine:true}};
+
+function pat(id){return S.patients.find(p=>p.id===id)||{id:null,name:'—',phone:'',evals:[],valor:0}}
+function occupied(date,s,e,ignoreId){return S.appts.some(a=>a.id!==ignoreId&&a.date===date&&toMin(a.start)<e&&s<toMin(a.start)+a.dur)}
+function startSlots(dates,ok,ignoreId){
+  const out=[];
+  dates.forEach(date=>{
+    for(let s=START_MIN;s+DUR<=END_MIN;s+=STEP){
+      const t=toHHMM(s);
+      if(ok(date,t)&&!occupied(date,s,s+DUR,ignoreId))out.push({date,start:t});
+    }
+  });
+  return out;
+}
+function pickThree(list){
+  const by={};list.forEach(x=>(by[x.date]=by[x.date]||[]).push(x));
+  const days=Object.keys(by).sort(),res=[];
+  days.forEach(d=>{if(res.length<3)res.push(by[d][0])});
+  days.forEach(d=>by[d].slice(1).forEach(x=>{if(res.length<3)res.push(x)}));
+  return res;
+}
+function logMsg(canal,texto){
+  S.log.unshift({h:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),canal,texto});
+  S.log=S.log.slice(0,60);
+}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3200)}
+function futureAppts(){return S.appts.filter(a=>a.pid===ui.pid&&a.status!=='bloqueado'&&(a.date+' '+a.start)>DEMO_NOW).sort((x,y)=>(x.date+x.start)<(y.date+y.start)?-1:1)}
+// horários que a paciente enviou e ainda aguardam a fisioterapeuta
+function pendingFor(pid){
+  const out=[];
+  S.requests.filter(r=>r.pid===pid&&r.status==='pendente').forEach(r=>r.cells.forEach(k=>{const[d,t]=k.split('|');out.push({reqId:r.id,date:d,start:t})}));
+  return out.sort((a,b)=>(a.date+a.start)<(b.date+b.start)?-1:1);
+}
+function pendingCount(){return S.requests.filter(r=>r.status==='pendente').reduce((n,r)=>n+r.cells.length,0)}
+
+/* ---------- Fisioterapeuta: aceitar, recusar, agenda ---------- */
+function sendWA(pid){
+  const p=pat(pid),first=p.name.split(' ')[0];
+  logMsg('WhatsApp',`para ${p.phone}: "Olá, ${first}! Escolha seus horários da próxima semana neste link: https://seu-dominio.com/disp/${pid}"`);
+}
+// tenta colocar um horário pedido na agenda; devolve false se já estiver ocupado
+function acceptSlot(r,date,start){
+  r.cells=r.cells.filter(k=>k!==date+'|'+start);
+  if(occupied(date,toMin(start),toMin(start)+DUR))return false;
+  const p=pat(r.pid);
+  S.appts.push({id:uid(),pid:r.pid,date,start,dur:DUR,status:'confirmado'});
+  logMsg('Google Agenda',`evento criado: ${p.name} · ${fmtDay(date)} ${start} (1h30)`);
+  logMsg('WhatsApp (paciente)',`para ${p.phone}: "Consulta confirmada: ${fmtDay(date)} às ${start}."`);
+  return true;
+}
+function closeReq(r){if(!r.cells.length)r.status='aprovado'}
+function acceptOne(reqId,date,start){
+  const r=S.requests.find(x=>x.id===reqId);if(!r)return;
+  const ok=acceptSlot(r,date,start);closeReq(r);
+  save();renderAll();
+  toast(ok?'Consulta confirmada e colocada na agenda.':'Esse horário já estava ocupado. Ele saiu do pedido.');
+}
+function acceptAll(reqId){
+  const r=S.requests.find(x=>x.id===reqId);if(!r)return;
+  let conf=0,busy=0;
+  [...r.cells].sort().forEach(k=>{const[d,t]=k.split('|');if(acceptSlot(r,d,t))conf++;else busy++});
+  closeReq(r);save();renderAll();
+  toast(`${conf} consulta(s) confirmada(s).`+(busy?` ${busy} já estavam ocupadas.`:''));
+}
+function rejectReq(reqId){
+  const r=S.requests.find(x=>x.id===reqId);if(!r)return;
+  r.status='recusado';r.cells=[];
+  const p=pat(r.pid);
+  logMsg('WhatsApp (paciente)',`para ${p.phone}: "Não conseguimos encaixar esses horários. Envie uma nova escolha."`);
+  save();renderAll();
+}
+function delAppt(id){
+  const a=S.appts.find(x=>x.id===id);if(!a)return;
+  S.appts=S.appts.filter(x=>x.id!==id);
+  if(a.status==='bloqueado')logMsg('Google Agenda',`bloqueio removido: ${a.note} (${fmtDay(a.date)} ${a.start})`);
+  else{
+    S.cancelled=(S.cancelled||[]).concat([{...a,cancelledAt:DEMO_TODAY}]);
+    const p=pat(a.pid);
+    logMsg('Google Agenda',`evento cancelado: ${p.name} · ${fmtDay(a.date)} ${a.start}`);
+    logMsg('WhatsApp (paciente)',`para ${p.phone}: "Sua consulta de ${fmtDay(a.date)} às ${a.start} foi cancelada. Entre em contato para um novo horário."`);
+  }
+  ui.selAppt=null;save();renderAll();toast('Removido.');
+}
+function addBlock(f){
+  const fd=new FormData(f);
+  const date=fd.get('date'),start=fd.get('start'),dur=Number(fd.get('dur')),note=String(fd.get('note')||'').trim()||'Bloqueado';
+  if(toMin(start)+dur>END_MIN)return toast('O bloqueio passa das 18:00.');
+  if(occupied(date,toMin(start),toMin(start)+dur))return toast('Esse intervalo já tem consulta ou bloqueio.');
+  S.appts.push({id:uid(),pid:null,date,start,dur,status:'bloqueado',note});
+  logMsg('Google Agenda',`bloqueio "${note}" criado em ${fmtDay(date)} ${start} (${dur} min)`);
+  save();renderAll();toast('Horário bloqueado e enviado ao Google Agenda.');
+}
+function addEval(f){
+  const fd=new FormData(f);const p=pat(ui.pacId);const file=fd.get('exam');
+  p.evals.push({id:uid(),date:fd.get('date'),eva:Math.min(10,Math.max(0,Number(fd.get('eva'))||0)),note:String(fd.get('note')||'').trim(),exam:file&&file.name?file.name:''});
+  p.evals.sort((a,b)=>a.date<b.date?-1:1);
+  logMsg('App',`registro de evolução salvo: ${p.name}`);
+  save();renderAll();toast('Registro salvo.');
+}
+function addPatient(f){
+  const fd=new FormData(f);const name=String(fd.get('name')||'').trim();
+  if(!name)return toast('Informe o nome.');
+  const id=uid();
+  const valor=Number(String(fd.get('valor')||'').replace(',','.'))||0;
+  S.patients.push({id,name,phone:String(fd.get('phone')||'').trim(),valor,evals:[]});
+  ui.pacId=id;logMsg('App',`paciente cadastrado: ${name}`);
+  save();renderAll();toast('Paciente cadastrado.');
+}
+function bookAppt(f){
+  const fd=new FormData(f);
+  const pid=fd.get('pid'),date=fd.get('date'),start=fd.get('start'),n=Number(fd.get('rep'))||1;
+  const p=pat(pid);
+  let ok=0;const skip=[];
+  for(let i=0;i<n;i++){
+    const d=addDays(date,7*i);
+    if(occupied(d,toMin(start),toMin(start)+DUR)){skip.push(fmtDay(d));continue}
+    S.appts.push({id:uid(),pid,date:d,start,dur:DUR,status:'confirmado'});
+    ok++;
+  }
+  logMsg('Google Agenda',`${ok} consulta(s) de ${p.name} criada(s) a partir de ${fmtDay(date)} às ${start}`);
+  save();renderAll();
+  toast(skip.length?`${ok} marcada(s). Ocupadas, não marcadas: ${skip.join(', ')}`:`${ok} consulta(s) marcada(s).`);
+}
+function sendReminder(id){
+  const a=S.appts.find(x=>x.id===id);if(!a)return;
+  const p=pat(a.pid);
+  logMsg('WhatsApp',`para ${p.phone}: "Bom dia, ${p.name.split(' ')[0]}! Lembrete: sua consulta hoje às ${a.start}. Precisa mudar? Acesse: https://seu-dominio.com/disp/${p.id}"`);
+}
+/* ---------- Lote de alertas do dia (máximo 10) ---------- */
+const BATCH_MAX=10;
+document.addEventListener('input',e=>{if(e.target.id==='batchMsg')ui.batchMsg=e.target.value});
+function batchList(){return S.appts.filter(a=>a.date===ui.remDay&&a.status!=='bloqueado').sort((x,y)=>x.start<y.start?-1:1)}
+function batchHtml(){
+  const list=batchList();
+  if(!list.length)return '<p class="muted">Nenhuma consulta neste dia.</p>';
+  const chosen=list.filter(a=>!ui.batchOff.includes(a.id)).length;
+  const over=chosen>BATCH_MAX;
+  return `<p class="muted" style="margin:6px 0">Marque quem recebe o alerta. Cada lote tem no máximo ${BATCH_MAX} mensagens.</p>`+
+    list.map(a=>`<label class="item" style="flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:16px"><input type="checkbox" data-act="batchtoggle" data-id="${a.id}" ${ui.batchOff.includes(a.id)?'':'checked'}> <span><b>${a.start}</b> · ${esc(pat(a.pid).name)}</span></label>`).join('')+
+    `<label style="margin-top:10px">Mensagem (use {nome}, {hora} e {link})<textarea id="batchMsg" rows="3">${esc(ui.batchMsg)}</textarea></label>`+
+    `<div class="row" style="margin-top:10px"><span class="pill ${over?'p-pend':'p-ok'}">${chosen} de ${BATCH_MAX} selecionados</span><button class="btn big" data-act="batchsend" ${over||!chosen?'disabled':''}>Enviar lote</button></div>`+
+    (over?`<div class="note">Passou de ${BATCH_MAX} mensagens. Desmarque alguns para enviar.</div>`:'');
+}
+function sendBatch(){
+  const list=batchList().filter(a=>!ui.batchOff.includes(a.id));
+  if(!list.length)return toast('Marque pelo menos uma consulta.');
+  if(list.length>BATCH_MAX)return toast(`Máximo de ${BATCH_MAX} mensagens por lote.`);
+  list.forEach(a=>{
+    const p=pat(a.pid);
+    const txt=ui.batchMsg.replace(/\{nome\}/g,p.name.split(' ')[0]).replace(/\{hora\}/g,a.start).replace(/\{link\}/g,'https://seu-dominio.com/disp/'+p.id);
+    logMsg('WhatsApp',`para ${p.phone}: "${txt}"`);
+  });
+  save();renderAll();toast(`Lote enviado: ${list.length} mensagem(ns) (simulado).`);
+}
+
+/* ---------- Ficha de saúde da paciente ---------- */
+function fichaHtml(p){
+  const f=p.ficha||{};
+  const imc=(f.peso&&f.altura)?(f.peso/((f.altura/100)**2)).toFixed(1).replace('.',','):'—';
+  const pa=(f.pas&&f.pad)?`${f.pas}/${f.pad} mmHg`:'—';
+  return `<div class="card"><h2>Ficha de saúde</h2>
+    <form id="fichaForm" class="row">
+      <label>Idade (anos)<input type="number" name="idade" min="0" max="120" value="${esc(f.idade??'')}" style="width:110px"></label>
+      <label>Peso (kg)<input type="number" name="peso" min="0" step="0.1" value="${esc(f.peso??'')}" style="width:110px"></label>
+      <label>Altura (cm)<input type="number" name="altura" min="0" value="${esc(f.altura??'')}" style="width:110px"></label>
+      <label>Pressão sistólica (mmHg)<input type="number" name="pas" min="0" value="${esc(f.pas??'')}" style="width:140px"></label>
+      <label>Pressão diastólica (mmHg)<input type="number" name="pad" min="0" value="${esc(f.pad??'')}" style="width:140px"></label>
+      <label style="flex:1;min-width:240px">O que fazia<textarea name="fazia" rows="3">${esc(f.fazia||'')}</textarea></label>
+      <label style="flex:1;min-width:240px">O que não fazia / não consegue fazer<textarea name="naoFazia" rows="3">${esc(f.naoFazia||'')}</textarea></label>
+      <button class="btn" type="submit">Salvar ficha</button>
+    </form>
+    <div class="kpi" style="margin-top:10px"><div>IMC<b>${imc}</b></div><div>Pressão arterial<b>${pa}</b></div></div>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Dados de saúde: só a fisioterapeuta vê. Na versão real, ficam criptografados e com consentimento registrado.</p>
+  </div>`;
+}
+function saveFicha(f){
+  const fd=new FormData(f);const p=pat(ui.pacId);
+  const num=k=>{const v=fd.get(k);return v===''||v==null?null:Number(v)};
+  p.ficha={idade:num('idade'),peso:num('peso'),altura:num('altura'),pas:num('pas'),pad:num('pad'),fazia:String(fd.get('fazia')||'').trim(),naoFazia:String(fd.get('naoFazia')||'').trim(),atualizada:DEMO_TODAY};
+  logMsg('App',`ficha de saúde atualizada: ${p.name}`);
+  save();renderAll();toast('Ficha salva.');
+}
+
+function sendRemindDay(){
+  const list=S.appts.filter(a=>a.date===ui.remDay&&a.status!=='bloqueado');
+  if(!list.length)return toast('Nenhuma consulta neste dia.');
+  list.forEach(a=>sendReminder(a.id));
+  save();renderAll();toast(`Lembretes enviados (${list.length}).`);
+}
+
+/* ---------- Paciente: enviar, reagendar, mudar todas ---------- */
+function submitAvail(){
+  if(!ui.avSel.size)return toast('Escolha pelo menos um horário.');
+  const cells=[...ui.avSel].sort(),p=pat(ui.pid);
+  S.requests=S.requests.filter(r=>!(r.pid===ui.pid&&r.ws===ui.pWeek&&r.status==='pendente'));
+  S.requests.push({id:uid(),pid:ui.pid,ws:ui.pWeek,cells,status:'pendente',_new:true});
+  logMsg('App',`${p.name} enviou ${cells.length} horário(s) para a semana de ${fmtFull(ui.pWeek)}.`);
+  ui.avSel=new Set();ui.sent=true;ui.openDay=null;
+  save();renderAll();toast('Enviado! A fisioterapeuta vai confirmar.');
+}
+function reschedule(id,date,start){
+  const a=S.appts.find(x=>x.id===id);if(!a)return;
+  if(occupied(date,toMin(start),toMin(start)+a.dur,id))return toast('Esse horário acabou de ser ocupado. Escolha outro.');
+  const antes={date:a.date,start:a.start};
+  Object.assign(a,{date,start,status:'remarcado',antes,_mv:true});
+  const p=pat(a.pid);
+  const txt=`ALERTA: ${p.name} reagendou de ${fmtDay(antes.date)} ${antes.start} para ${fmtDay(date)} ${start}.`;
+  ['Push','WhatsApp','SMS'].forEach(c=>{if(S.chan[c])logMsg(c+' (fisio)',txt)});
+  logMsg('Google Agenda',`evento atualizado: ${p.name} · ${fmtDay(date)} ${start}`);
+  logMsg('WhatsApp (paciente)',`para ${p.phone}: "Remarcação confirmada para ${fmtDay(date)} às ${start}."`);
+  ui.reschedId=null;save();renderAll();toast('Remarcado. A fisioterapeuta foi avisada.');
+}
+function reschedHtml(a){
+  const last=[...S.requests].filter(r=>r.pid===ui.pid).pop();
+  const pattern=last&&last.cells.length?new Set(last.cells.map(k=>{const[d,t]=k.split('|');return dowIdx(d)+'|'+t})):null;
+  const dates=rangeDates(addDays(DEMO_TODAY,1),21);
+  let note=pattern?'Sugestões nos horários que você costuma escolher.':'Sugestões de horários livres.';
+  let opts=startSlots(dates,pattern?(d,t)=>pattern.has(dowIdx(d)+'|'+t):()=>true,a.id);
+  if(pattern&&!opts.length){opts=startSlots(dates,()=>true,a.id);note='Nenhum horário dos que você costuma escolher está livre. Veja outros horários livres:'}
+  const cur=a.date+' '+a.start;
+  opts=opts.filter(c=>(c.date+' '+c.start)>cur&&(c.date+' '+c.start)>DEMO_NOW);
+  const three=pickThree(opts);
+  return `<div class="note" style="font-size:16px">${note}</div>`+(three.length?three.map(c=>`<div class="item"><span>${fmtLong(c.date)}, <b>${c.start}</b></span><button class="btn big" data-act="pick" data-id="${a.id}" data-date="${c.date}" data-start="${c.start}">Escolher</button></div>`).join(''):'<p class="muted">Nenhum horário livre depois da sua consulta.</p>');
+}
+function seriesOpts(series){
+  const ids=new Set(series.map(a=>a.id));
+  const weeks=series.map(a=>addDays(a.date,-dowIdx(a.date)));
+  const cur=toMin(series[0].start);
+  const all=[];
+  for(let wd=0;wd<6;wd++){
+    for(const t of PAT_TIMES){
+      const s=toMin(t);
+      const fits=weeks.every(w=>{const d=addDays(w,wd);return (d+' '+t)>DEMO_NOW&&!S.appts.some(x=>!ids.has(x.id)&&x.date===d&&toMin(x.start)<s+DUR&&s<toMin(x.start)+x.dur)});
+      if(fits)all.push({wd,t,diff:Math.abs(s-cur)});
+    }
+  }
+  all.sort((a,b)=>a.diff-b.diff||a.wd-b.wd);
+  const res=[];
+  all.forEach(o=>{if(res.length<3&&!res.some(r=>r.wd===o.wd))res.push(o)});
+  return res;
+}
+function allHtml(series){
+  const opts=seriesOpts(series);
+  if(!opts.length)return '<p class="note">Não há um dia e horário livre que sirva para todas as consultas. Fale com a clínica.</p>';
+  return '<div class="note">Escolha o novo dia e horário. Todas as consultas passam para esse dia e horário, toda semana.</div>'+opts.map(o=>`<div class="item"><span>${LONG[(o.wd+1)%7]} às <b>${o.t}</b></span><button class="btn big" data-act="pickall" data-wd="${o.wd}" data-t="${o.t}">Escolher</button></div>`).join('');
+}
+function applyAll(wd,t){
+  const series=futureAppts();
+  if(!series.length)return;
+  const p=pat(ui.pid);
+  const day=LONG[(wd+1)%7];
+  const moves=series.map(a=>({a,antes:{date:a.date,start:a.start},date:addDays(a.date,-dowIdx(a.date)+wd)}));
+  moves.forEach(m=>Object.assign(m.a,{date:m.date,start:t,status:'remarcado',antes:m.antes,_mv:true}));
+  const txt=`ALERTA: ${p.name} mudou ${moves.length} consulta(s) para toda ${day} às ${t}.`;
+  ['Push','WhatsApp','SMS'].forEach(c=>{if(S.chan[c])logMsg(c+' (fisio)',txt)});
+  logMsg('Google Agenda',`${moves.length} evento(s) atualizado(s): ${p.name} · toda ${day} às ${t}`);
+  logMsg('WhatsApp (paciente)',`para ${p.phone}: "Suas consultas foram remarcadas para toda ${day} às ${t}."`);
+  ui.allOpen=false;ui.reschedId=null;save();renderAll();toast('Todas as consultas foram mudadas. A fisioterapeuta foi avisada.');
+}
+
+/* ---------- Renderização: fisioterapeuta ---------- */
+function renderAgenda(){
+  const days=weekDays(ui.weekStart);
+  let g='<div class="hcell" style="grid-column:1;grid-row:1"></div>';
+  days.forEach((d,i)=>g+=`<div class="hcell" style="grid-column:${i+2};grid-row:1">${fmtDay(d)}</div>`);
+  HOURS.forEach((h,r)=>{
+    g+=`<div class="tcell" style="grid-column:1;grid-row:${r+2}">${h}</div>`;
+    days.forEach((d,i)=>g+=`<div class="cell" data-cell="${d}|${h}" style="grid-column:${i+2};grid-row:${r+2}"></div>`);
+  });
+  S.appts.filter(a=>days.includes(a.date)).forEach(a=>{
+    const col=days.indexOf(a.date)+2,row=(toMin(a.start)-START_MIN)/STEP+2,span=a.dur/STEP;
+    const bl=a.status==='bloqueado';
+    const cls=bl?'bl':a.status==='remarcado'?'rem':'';
+    const title=bl?esc(a.note||'Bloqueado'):esc(pat(a.pid).name);
+    g+=`<div class="ev ${cls}" data-appt="${a.id}" style="grid-column:${col};grid-row:${row} / span ${span}"><b>${a.start}–${toHHMM(toMin(a.start)+a.dur)}</b><br>${title}${bl?'':'<br><span class="muted">no Google Agenda</span>'}</div>`;
+  });
+  const nC=S.appts.filter(a=>days.includes(a.date)&&a.status!=='bloqueado').length;
+  const nB=S.appts.filter(a=>days.includes(a.date)&&a.status==='bloqueado').length;
+  const nP=pendingCount();
+  const sel=ui.selAppt&&S.appts.find(x=>x.id===ui.selAppt);
+  const panel=sel?`<div class="card"><div class="row" style="justify-content:space-between"><b>${sel.status==='bloqueado'?'Bloqueio: '+esc(sel.note):'Consulta: '+esc(pat(sel.pid).name)} · ${fmtFull(sel.date)} ${sel.start}</b><div class="row"><button class="btn danger sm" data-act="delappt" data-id="${sel.id}">${sel.status==='bloqueado'?'Remover bloqueio':'Cancelar consulta'}</button><button class="btn alt sm" data-act="closesel">Fechar</button></div></div></div>`:'';
+  $('#t-agenda').innerHTML=`
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div class="row"><button class="btn alt sm" data-act="wprev">◀</button><b>Semana de ${fmtFull(days[0])} a ${fmtFull(days[5])}</b><button class="btn alt sm" data-act="wnext">▶</button><button class="btn alt sm" data-act="wtoday">Semana atual</button></div>
+      <span class="pill p-ok">Google Agenda sincronizado (simulado)</span>
+    </div>
+    <div class="kpi" style="margin-top:10px"><div>Consultas na semana<b>${nC}</b></div><div>Bloqueios<b>${nB}</b></div><div>Horários pedidos (aguardando)<b>${nP}</b></div></div>
+  </div>
+  ${panel}
+  <div class="card">
+    <h2>Agenda · seg. a sáb., 08:00–18:00</h2>
+    <p class="muted" style="margin:0 0 8px">Clique em um horário vazio para preparar um bloqueio. Clique em um bloco para cancelar ou remover.</p>
+    <div style="overflow-x:auto"><div class="grid" style="min-width:720px;grid-template-columns:56px repeat(6,minmax(100px,1fr));grid-template-rows:30px repeat(20,30px)">${g}</div></div>
+  </div>
+  <div class="card">
+    <h2>Bloquear horário</h2>
+    <form id="blockForm" class="row">
+      <label>Dia<select id="bDate" name="date">${days.map(d=>`<option value="${d}">${fmtDay(d)}</option>`).join('')}</select></label>
+      <label>Início<select id="bStart" name="start">${HOURS.map(h=>`<option>${h}</option>`).join('')}</select></label>
+      <label>Duração<select id="bDur" name="dur"><option value="30">30 min</option><option value="60" selected>1 hora</option><option value="90">1h30</option><option value="120">2 horas</option></select></label>
+      <label style="flex:1;min-width:180px">Motivo<input id="bNote" name="note" placeholder="almoço, reunião, curso"></label>
+      <button class="btn" type="submit">Bloquear e enviar ao Google Agenda</button>
+    </form>
+  </div>
+  ${agendaExtras(days)}`;
+}
+function agendaExtras(days){
+  const pacOpts=S.patients.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  const dayAppts=S.appts.filter(a=>a.date===ui.remDay&&a.status!=='bloqueado').sort((x,y)=>x.start<y.start?-1:1);
+  const remList=dayAppts.length?dayAppts.map(a=>`<div class="sugg"><span><b>${a.start}</b> · ${esc(pat(a.pid).name)}</span><button class="btn alt sm" data-act="remind" data-id="${a.id}">Enviar lembrete</button></div>`).join(''):'<p class="muted">Nenhuma consulta neste dia.</p>';
+  return `
+  <div class="card">
+    <h2>Marcar consulta para um paciente</h2>
+    <form id="apptForm" class="row">
+      <label>Paciente<select name="pid">${pacOpts}</select></label>
+      <label>Dia<select name="date">${days.map(d=>`<option value="${d}">${fmtDay(d)}</option>`).join('')}</select></label>
+      <label>Horário<select name="start">${PAT_TIMES.map(h=>`<option>${h}</option>`).join('')}</select></label>
+      <label>Repetir<select name="rep"><option value="1">só esta semana</option><option value="4">toda semana, 4 semanas</option><option value="8">toda semana, 8 semanas</option></select></label>
+      <button class="btn" type="submit">Marcar consulta</button>
+    </form>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Os horários que já estiverem ocupados são pulados e avisados.</p>
+  </div>
+  <div class="card">
+    <h2>Lembretes do dia (enviar de manhã)</h2>
+    <div class="row" style="margin-bottom:6px">
+      <label>Dia<select id="remSel">${days.map(d=>`<option value="${d}" ${d===ui.remDay?'selected':''}>${fmtDay(d)}</option>`).join('')}</select></label>
+    </div>
+    ${batchHtml()}
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Na versão real, isso sai sozinho todo dia de manhã, pelo canal que a clínica aprovar.</p>
+  </div>`;
+}
+
+function renderSolic(){
+  const pend=S.requests.filter(r=>r.status==='pendente'&&r.cells.length);
+  let h='<div class="card"><h2>Horários que a paciente escolheu</h2>';
+  if(!pend.length)h+='<p class="muted">Nenhum pedido aguardando. Quando a paciente enviar os horários, eles aparecem aqui para você aceitar.</p>';
+  pend.forEach(r=>{
+    const p=pat(r.pid);
+    const rows=[...r.cells].sort().map(k=>{
+      const[d,t]=k.split('|');
+      const busy=occupied(d,toMin(t),toMin(t)+DUR);
+      return `<div class="item"><span>${fmtLong(d)} às <b>${t}</b></span>${busy?'<span class="pill p-pend">Ocupado</span>':`<button class="btn" data-act="accept" data-req="${r.id}" data-date="${d}" data-start="${t}">Aceitar</button>`}</div>`;
+    }).join('');
+    h+=`<div class="sugg" style="display:block">
+      <div class="row" style="justify-content:space-between"><b style="font-size:17px">${esc(p.name)}</b><span class="muted">${r.cells.length} horário(s)</span></div>
+      ${rows}
+      <div class="row" style="margin-top:10px"><button class="btn big" data-act="acceptall" data-req="${r.id}">Aceitar todos</button><button class="btn alt" data-act="reject" data-req="${r.id}">Recusar pedido</button></div>
+    </div>`;
+  });
+  h+='</div>';
+  const remarc=S.appts.filter(a=>a.status==='remarcado');
+  h+='<div class="card"><h2>Reagendamentos feitos pela paciente</h2>';
+  h+=remarc.length?remarc.map(a=>`<div class="sugg"><span><b>${esc(pat(a.pid).name)}</b> · ${fmtDay(a.date)} às ${a.start} <span class="pill p-rem">remarcado</span></span><span class="muted">antes: ${fmtDay(a.antes.date)} ${a.antes.start}</span></div>`).join(''):'<p class="muted">Nenhum reagendamento ainda.</p>';
+  h+='</div>';
+  $('#t-solic').innerHTML=h;
+}
+
+function renderPac(){
+  const p=pat(ui.pacId);
+  const ev=[...p.evals].sort((a,b)=>a.date<b.date?-1:1);
+  const sel=`<select data-act="pacsel">${S.patients.map(x=>`<option value="${x.id}" ${x.id===ui.pacId?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`;
+  let chart;
+  if(ev.length<2)chart='<p class="muted">Registre ao menos duas avaliações para ver a evolução.</p>';
+  else{
+    const W=560,H=200,pad=30;
+    const pts=ev.map((e,i)=>({x:pad+i*(W-2*pad)/(ev.length-1),y:H-pad-(e.eva/10)*(H-2*pad),e}));
+    chart=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:620px;background:#fafcfb;border-radius:8px">${[0,5,10].map(v=>{const y=H-pad-(v/10)*(H-2*pad);return `<line x1="${pad}" x2="${W-pad}" y1="${y}" y2="${y}" stroke="#e2e8e6"/><text x="4" y="${y+4}" font-size="11" fill="#6b7a75">${v}</text>`}).join('')}<polyline fill="none" stroke="#0f766e" stroke-width="2.5" points="${pts.map(q=>q.x+','+q.y).join(' ')}"/>${pts.map(q=>`<circle cx="${q.x}" cy="${q.y}" r="4.5" fill="#0f766e"/><text x="${q.x}" y="${q.y-9}" font-size="11" text-anchor="middle">${q.e.eva}</text><text x="${q.x}" y="${H-8}" font-size="10" text-anchor="middle" fill="#6b7a75">${fmtFull(q.e.date).slice(0,5)}</text>`).join('')}</svg>`;
+  }
+  const hist=ev.length?ev.slice().reverse().map(e=>`<div class="sugg" style="display:block"><div class="row" style="justify-content:space-between"><b>${fmtFull(e.date)} · EVA ${e.eva}/10</b>${e.exam?`<span class="pill p-rem">Exame: ${esc(e.exam)}</span>`:''}</div><div style="margin-top:4px">${esc(e.note)}</div></div>`).join(''):'<p class="muted">Sem registros.</p>';
+  const delta=ev.length>1?ev[ev.length-1].eva-ev[0].eva:null;
+  $('#t-pac').innerHTML=`
+  <div class="card"><h2>Novo paciente</h2>
+    <form id="patForm" class="row">
+      <label>Nome<input name="name" required></label>
+      <label>WhatsApp<input name="phone" placeholder="+55 79 9..."></label>
+      <label>Valor da consulta (R$)<input name="valor" type="number" min="0" step="0.01" style="width:150px"></label>
+      <button class="btn" type="submit">Cadastrar</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(p.name)}</h2>${sel}</div>
+    <p class="muted">${esc(p.phone)}</p>
+    <div class="row" style="margin-top:8px"><button class="btn alt sm" data-act="newlink" data-id="${p.id}">Gerar link da paciente</button></div>
+    ${ui.link&&ui.link.pid===p.id?`<div class="note"><b>Link da paciente (envie pelo WhatsApp):</b><div class="row" style="margin-top:6px"><input readonly value="${esc(ui.link.url)}" style="flex:1;min-width:240px"><button class="btn sm" data-act="copylink">Copiar</button></div><div class="muted" style="font-size:12px;margin-top:6px">Ao gerar outro link, este deixa de funcionar.</div></div>`:''}
+    <div class="kpi"><div>Avaliações<b>${p.evals.length}</b></div><div>Última EVA<b>${ev.length?ev[ev.length-1].eva:'—'}</b></div><div>Variação da dor<b>${delta==null?'—':(delta>0?'+':'')+delta}</b></div></div>
+  </div>
+  ${fichaHtml(p)}
+  <div class="card"><h2>Evolução (EVA: dor de 0 a 10)</h2>${chart}</div>
+  <div class="card">
+    <h2>Registrar sessão ou exame</h2>
+    <form id="evalForm" class="row">
+      <label>Data<input type="date" name="date" value="${DEMO_TODAY}" required></label>
+      <label>EVA (0–10)<input type="number" name="eva" min="0" max="10" value="5" required style="width:90px"></label>
+      <label style="flex:1;min-width:220px">Evolução / conduta<textarea name="note" rows="2"></textarea></label>
+      <label>Exame (anexo)<input type="file" name="exam" accept=".pdf,.jpg,.jpeg,.png"></label>
+      <button class="btn" type="submit">Salvar registro</button>
+    </form>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Protótipo: guarda só o nome do arquivo. Na versão real, o anexo vai para armazenamento seguro, com o acesso restrito à fisioterapeuta.</p>
+  </div>
+  <div class="card"><h2>Histórico</h2>${hist}</div>`;
+}
+
+function renderInteg(){
+  $('#t-integ').innerHTML=`
+  <div class="card"><h2>Google Agenda</h2>
+    <p class="muted" style="margin-top:0">Esta tela simula o seu calendário. Na versão real, o sistema lê os horários ocupados, cria e atualiza os eventos e registra cada bloqueio no seu Google Agenda, com autenticação OAuth da sua conta.</p>
+    <span class="pill p-ok">Conectado (simulado)</span>
+  </div>
+  <div class="card"><h2>WhatsApp (conta comercial via MCP)</h2>
+    <div class="note">Conta comercial comum, não a API oficial da Meta. O envio automático pode levar ao bloqueio do número e vai contra os termos do WhatsApp. Para produção, o caminho seguro é a WhatsApp Business Platform (API oficial) ou uma ferramenta homologada.</div>
+    <p class="muted">Todo domingo, o link de escolha de horários vai para cada paciente. Simulação:</p>
+    <div class="row"><button class="btn" data-act="sendall">Enviar link de domingo para todos</button></div>
+    <div style="margin-top:10px">${S.patients.map(p=>`<div class="sugg"><span><b>${esc(p.name)}</b> · ${esc(p.phone)}</span><button class="btn alt sm" data-act="sendwa" data-pid="${p.id}">Enviar link</button></div>`).join('')}</div>
+  </div>
+  <div class="card"><h2>Alertas de reagendamento para a fisioterapeuta</h2>
+    <div class="row">${['Push','WhatsApp','SMS'].map(c=>`<label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:14px"><input type="checkbox" data-chan="${c}" ${S.chan[c]?'checked':''}> ${c}</label>`).join('')}</div>
+  </div>
+  <div class="card"><h2>Registro de envios e eventos</h2>
+    <div class="log">${S.log.map(l=>`${l.h} [${esc(l.canal)}] ${esc(l.texto)}`).join('<br>')||'Nada registrado ainda.'}</div>
+  </div>`;
+}
+
+/* ---------- Renderização: paciente ---------- */
+function secHead(key,title,summary){const open=ui.sec[key];return `<button class="daybtn${open?' open':''}" data-act="sec" data-key="${key}" style="margin-top:0"><span>${title}</span><small>${summary} ${open?'▲':'▼'}</small></button>`}
+function picksOf(d){return [...ui.avSel].filter(k=>k.startsWith(d+'|')).map(k=>k.split('|')[1]).sort()}
+function minhaConsultaHtml(){
+  const fut=futureAppts(),pend=pendingFor(ui.pid);
+  let h='';
+  if(pend.length){
+    h+=`<p style="font-size:17px;margin:0 0 4px"><b>Aguardando a fisioterapeuta confirmar:</b></p>`+pend.map(c=>`<div class="item"><span>${fmtLong(c.date)} às <b>${c.start}</b></span><span class="pill p-pend">aguardando</span></div>`).join('');
+  }
+  if(fut.length){
+    h+=`<p style="font-size:17px;margin:14px 0 4px"><b>Consultas confirmadas:</b></p>`+fut.map(a=>`<div class="item" style="display:block"><div style="font-size:20px"><b>${fmtLong(a.date)}</b> às <b>${a.start}</b></div><div class="muted" style="margin:4px 0 10px">${a.status==='remarcado'?'Horário alterado':'Consulta confirmada'}</div><button class="btn alt big" data-act="resch" data-id="${a.id}">${ui.reschedId===a.id?'Fechar':'Mudar só esta'}</button>${ui.reschedId===a.id?reschedHtml(a):''}</div>`).join('');
+    if(fut.length>1)h+=`<div style="margin-top:14px"><button class="btn big" data-act="allopen">${ui.allOpen?'Fechar':'Mudar todas (toda semana)'}</button></div>${ui.allOpen?allHtml(fut):''}`;
+  }
+  if(!pend.length&&!fut.length)h='<p class="muted" style="font-size:17px">Você ainda não tem consulta marcada. Escolha seus horários acima.</p>';
+  return h;
+}
+function renderPatient(){
+  const days=weekDays(ui.pWeek);
+  const p=pat(ui.pid);
+  const first=p.name.split(' ')[0];
+  const sec=ui.sec;
+  const dayBlocks=days.map(d=>{
+    const picks=picksOf(d),open=ui.openDay===d;
+    return `<button class="daybtn${open?' open':''}" data-act="pday" data-d="${d}"><span>${fmtLong(d)}</span><small>${picks.length?picks.length+' escolhido(s)':'nenhum'} ${open?'▲':'▼'}</small></button>`+(open?`<div class="timegrid">${PAT_TIMES.map(t=>{const on=ui.avSel.has(d+'|'+t);return `<button class="tbtn${on?' on':''}" data-act="ptime" data-k="${d}|${t}">${on?'✓ ':''}${t}</button>`}).join('')}</div>`:'');
+  }).join('');
+  const all=[...ui.avSel].sort();
+  const chosen=all.length?all.map(k=>{const[d,t]=k.split('|');return `<div class="item"><span>${fmtLong(d)} · <b>${t}</b></span><button class="btn alt" data-act="pdel" data-k="${k}">Tirar</button></div>`}).join(''):'<p class="muted" style="font-size:17px">Você ainda não escolheu nenhum horário.</p>';
+  const fut=futureAppts(),pend=pendingFor(ui.pid);
+  const sumMine=`${fut.length} confirmada(s)${pend.length?' · '+pend.length+' aguardando':''}`;
+  $('#patientMain').innerHTML=`
+  ${ui.sent?`<div class="okbox">Pronto! Seus horários foram enviados. A fisioterapeuta vai escolher um deles e confirmar com você.</div>`:''}
+  <div class="card">${secHead('intro','Olá, '+esc(first)+'!','')}${sec.intro?`<p style="margin:10px 0 0;font-size:18px">Escolha os dias e horários em que você pode vir. Cada consulta dura 1 hora e meia.</p>`:''}</div>
+  <div class="card">${secHead('avail','1. Minha disponibilidade',fmtFull(days[0])+' a '+fmtFull(days[5]))}${sec.avail?`
+    <div class="row" style="justify-content:space-between;margin-top:12px">
+      <button class="btn alt big" data-act="pwprev">◀ Semana anterior</button>
+      <button class="btn alt big" data-act="pwnext">Próxima semana ▶</button>
+    </div>
+    <p style="font-size:17px;margin:12px 0 0"><b>Toque no dia para ver os horários</b></p>
+    ${dayBlocks}`:''}</div>
+  <div class="card">${secHead('chosen','2. Os horários que você escolheu',all.length+' escolhido(s)')}${sec.chosen?`${chosen}
+    <div class="row" style="margin-top:14px"><button class="btn big" data-act="avsubmit">Confirmar e enviar</button><button class="btn alt big" data-act="avclear">Limpar tudo</button></div>`:''}</div>
+  <div class="card">${secHead('mine','3. Minhas consultas',sumMine)}${sec.mine?minhaConsultaHtml():''}</div>
+  <div class="muted" style="font-size:13px;margin:6px 0 20px">Demonstração, trocar paciente: <select data-act="patsel">${S.patients.map(x=>`<option value="${x.id}" ${x.id===ui.pid?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`;
+}
+
+/* ---------- Financeiro: previsão de ganho do mês ---------- */
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const BRL=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+function addMonths(ym,n){const[y,m]=ym.split('-').map(Number);const d=new Date(Date.UTC(y,m-1+n,1));return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')}
+function monthLabel(ym){const[y,m]=ym.split('-').map(Number);return MESES[m-1]+' de '+y}
+function consultasDoMes(pid,ym){return S.appts.filter(a=>a.pid===pid&&a.status!=='bloqueado'&&a.date.slice(0,7)===ym).length}
+function cancelDoMes(pid,ym){return (S.cancelled||[]).filter(a=>a.pid===pid&&a.date.slice(0,7)===ym).length}
+function finHtml(){
+  const ym=ui.finMonth;
+  const rows=S.patients.map(p=>{const n=consultasDoMes(p.id,ym);const c=cancelDoMes(p.id,ym);const v=Number(p.valor)||0;return {p,n,c,v,sub:n*v,perdido:c*v}});
+  const qtd=rows.reduce((s,r)=>s+r.n,0);
+  const canc=rows.reduce((s,r)=>s+r.c,0);
+  const total=rows.reduce((s,r)=>s+r.sub,0);
+  const perdido=rows.reduce((s,r)=>s+r.perdido,0);
+  const semValor=rows.filter(r=>(r.n||r.c)&&!r.v).length;
+  const linhas=rows.map(r=>`<tr>
+    <td style="padding:6px 0">${esc(r.p.name)}</td>
+    <td><input type="number" name="v_${r.p.id}" min="0" step="0.01" value="${r.p.valor??''}" style="width:130px"></td>
+    <td style="text-align:center">${r.n}</td>
+    <td style="text-align:center">${r.c}</td>
+    <td style="text-align:right"><b>${BRL.format(r.sub)}</b></td></tr>`).join('');
+  return `
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Previsão de ganho</h2>
+      <div class="row"><button class="btn" data-act="finprev">◀</button><b>${monthLabel(ym)}</b><button class="btn" data-act="finnext">▶</button></div></div>
+    <div class="kpi" style="margin-top:10px"><div>Consultas agendadas<b>${qtd}</b></div><div>Cancelamentos<b>${canc}</b></div><div>Previsão líquida<b>${BRL.format(total)}</b></div><div>Valor cancelado<b>${BRL.format(perdido)}</b></div></div>
+    ${semValor?`<div class="note">${semValor} paciente(s) têm consultas neste mês e ainda estão sem valor cadastrado.</div>`:''}
+    <p class="muted" style="font-size:12px;margin:8px 0 0">A previsão líquida conta só as consultas que continuam na agenda (confirmadas e remarcadas). Consultas canceladas saem da previsão e aparecem em Cancelamentos. Bloqueios e pedidos pendentes não entram.</p>
+  </div>
+  <div class="card"><h2>Valor por consulta</h2>
+    <form id="finForm">
+      <table style="width:100%;border-collapse:collapse">
+        <tr style="text-align:left;color:var(--muted)"><th>Paciente</th><th>Valor (R$)</th><th style="text-align:center">Agendadas</th><th style="text-align:center">Canceladas</th><th style="text-align:right">Previsto</th></tr>
+        ${linhas}
+      </table>
+      <button class="btn" type="submit" style="margin-top:12px">Salvar valores</button>
+    </form>
+  </div>`;
+}
+function saveFin(f){
+  const fd=new FormData(f);
+  S.patients.forEach(p=>{const v=Number(String(fd.get('v_'+p.id)||'').replace(',','.'));p.valor=isFinite(v)&&v>=0?v:0});
+  logMsg('App','valores por consulta atualizados');
+  save();renderAll();toast('Valores salvos.');
+}
+
+function renderAll(){
+  const isP=ui.role==='physio';
+  $('#physio').classList.toggle('hide',!isP);
+  $('#patient').classList.toggle('hide',isP);
+  $$('[data-act="role"]').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.role));
+  if(isP){
+    $$('[data-act="tab"]').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.tab));
+    const sb=document.querySelector('[data-act="tab"][data-v="solic"]');
+    const pn=pendingCount();
+    if(sb)sb.textContent='Solicitações'+(pn?' ('+pn+')':'');
+    ['agenda','solic','pac','integ','fin'].forEach(t=>$('#t-'+t).classList.toggle('hide',t!==ui.tab));
+    ({agenda:renderAgenda,solic:renderSolic,pac:renderPac,integ:renderInteg,fin:()=>{$('#t-fin').innerHTML=finHtml()}})[ui.tab]();
+  }else renderPatient();
+}
+
+/* ---------- Eventos ---------- */
+document.addEventListener('click',e=>{
+  const apt=e.target.closest('[data-appt]');
+  if(apt){ui.selAppt=apt.dataset.appt;renderAgenda();return}
+  const cell=e.target.closest('[data-cell]');
+  if(cell){const[d,h]=cell.dataset.cell.split('|');$('#bDate').value=d;$('#bStart').value=h;toast('Horário escolhido. Ajuste a duração e clique em bloquear.');return}
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act;
+  if(a==='role'){ui.role=b.dataset.v;renderAll()}
+  else if(a==='tab'){ui.tab=b.dataset.v;renderAll()}
+  else if(a==='finprev'){ui.finMonth=addMonths(ui.finMonth,-1);renderAll()}
+  else if(a==='finnext'){ui.finMonth=addMonths(ui.finMonth,1);renderAll()}
+  else if(a==='wprev'){ui.weekStart=addDays(ui.weekStart,-7);ui.selAppt=null;renderAll()}
+  else if(a==='wnext'){ui.weekStart=addDays(ui.weekStart,7);ui.selAppt=null;renderAll()}
+  else if(a==='wtoday'){ui.weekStart=DEMO_WEEK;renderAll()}
+  else if(a==='closesel'){ui.selAppt=null;renderAll()}
+  else if(a==='delappt')delAppt(b.dataset.id);
+  else if(a==='accept')acceptOne(b.dataset.req,b.dataset.date,b.dataset.start);
+  else if(a==='acceptall')acceptAll(b.dataset.req);
+  else if(a==='reject')rejectReq(b.dataset.req);
+  else if(a==='sendwa'){sendWA(b.dataset.pid);save();renderAll()}
+  else if(a==='sendall'){S.patients.forEach(p=>sendWA(p.id));save();renderAll();toast('Links enviados (simulado).')}
+  else if(a==='remind'){sendReminder(b.dataset.id);save();renderAll();toast('Lembrete enviado (simulado).')}
+  else if(a==='remall')sendRemindDay();
+  else if(a==='batchtoggle'){const id=b.dataset.id;ui.batchOff=ui.batchOff.includes(id)?ui.batchOff.filter(x=>x!==id):[...ui.batchOff,id];renderAll()}
+  else if(a==='batchsend')sendBatch();
+  else if(a==='logout')logout();
+  else if(a==='sendotp')sendOtp();
+  else if(a==='verifyotp')verifyOtp();
+  else if(a==='newlink')newLink(b.dataset.id);
+  else if(a==='copylink'){navigator.clipboard&&navigator.clipboard.writeText(ui.link.url);toast('Link copiado.')}
+  else if(a==='sec'){ui.sec[b.dataset.key]=!ui.sec[b.dataset.key];renderAll()}
+  else if(a==='pday'){ui.openDay=ui.openDay===b.dataset.d?null:b.dataset.d;renderAll()}
+  else if(a==='ptime'){const k=b.dataset.k;if(ui.avSel.has(k))ui.avSel.delete(k);else ui.avSel.add(k);ui.sent=false;renderAll()}
+  else if(a==='pdel'){ui.avSel.delete(b.dataset.k);ui.sent=false;renderAll()}
+  else if(a==='pwprev'){ui.pWeek=addDays(ui.pWeek,-7);ui.avSel=new Set();ui.openDay=null;ui.sent=false;renderAll()}
+  else if(a==='pwnext'){ui.pWeek=addDays(ui.pWeek,7);ui.avSel=new Set();ui.openDay=null;ui.sent=false;renderAll()}
+  else if(a==='avclear'){ui.avSel=new Set();ui.sent=false;renderAll()}
+  else if(a==='avsubmit')submitAvail();
+  else if(a==='resch'){ui.reschedId=ui.reschedId===b.dataset.id?null:b.dataset.id;renderAll()}
+  else if(a==='pick')reschedule(b.dataset.id,b.dataset.date,b.dataset.start);
+  else if(a==='allopen'){ui.allOpen=!ui.allOpen;ui.reschedId=null;renderAll()}
+  else if(a==='pickall')applyAll(Number(b.dataset.wd),b.dataset.t);
+});
+
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.act==='patsel'){ui.pid=t.value;ui.avSel=new Set();ui.reschedId=null;ui.allOpen=false;ui.openDay=null;ui.sent=false;renderAll()}
+  else if(t.dataset.act==='pacsel'){ui.pacId=t.value;renderAll()}
+  else if(t.id==='remSel'){ui.remDay=t.value;renderAll()}
+  else if(t.dataset.chan){S.chan[t.dataset.chan]=t.checked;save()}
+});
+
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  const f=e.target;
+  if(f.id==='blockForm')addBlock(f);
+  else if(f.id==='evalForm')addEval(f);
+  else if(f.id==='patForm')addPatient(f);
+  else if(f.id==='apptForm')bookAppt(f);
+  else if(f.id==='fichaForm')saveFicha(f);
+  else if(f.id==='finForm')saveFin(f);
+});
+
+/* ---------- Entrada: fisioterapeuta (código por e-mail) e paciente (link) ---------- */
+let physioEmail='',ticking=false;
+function showScreen(s){
+  $('#login').classList.toggle('hide',s!=='login');
+  $('#noaccess').classList.toggle('hide',s!=='noaccess');
+  $('#physio').classList.toggle('hide',s!=='physio');
+  $('#patient').classList.toggle('hide',s!=='patient');
+  $('#logout').classList.toggle('hide',s!=='physio');
+}
+function setLoginMsg(t){$('#loginMsg').textContent=t}
+async function sendOtp(){
+  const email=$('#loginEmail').value.trim();
+  if(!email)return setLoginMsg('Digite o e-mail.');
+  physioEmail=email;
+  const r=await DB.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:SITE_URL}});
+  setLoginMsg(r.error?'Não consegui enviar o código: '+r.error.message:'Código enviado. Confira o e-mail e digite o código.');
+}
+async function verifyOtp(){
+  const token=$('#loginCode').value.trim();
+  if(!physioEmail)return setLoginMsg('Envie o código primeiro.');
+  const r=await DB.auth.verifyOtp({email:physioEmail,token,type:'email'});
+  if(r.error)return setLoginMsg('Código inválido ou vencido. Peça outro.');
+  await enterPhysio();
+}
+async function logout(){await DB.auth.signOut();location.reload()}
+async function enterPhysio(){
+  const r=await DB.rpc('is_physio');
+  if(r.error||r.data!==true){showScreen('noaccess');return}
+  try{await pullPhysio()}catch(e){console.error(e);toast('Erro ao carregar os dados.')}
+  ui.role='physio';showScreen('physio');renderAll();
+  if(!ticking){ticking=true;setInterval(backgroundTick,15000);document.addEventListener('focusout',()=>setTimeout(maybeRender,0))}
+}
+async function newLink(pid){
+  const r=await DB.rpc('physio_novo_link',{p_patient:pid});
+  if(r.error)return toast('Não consegui gerar o link.');
+  ui.link={pid,url:PAGE_URL+'?p='+r.data};
+  renderAll();
+}
+async function boot(){
+  if(PATIENT){
+    ui.role='patient';
+    try{await loadPatient();showScreen('patient');renderAll()}
+    catch(e){console.error(e);showScreen('patient');$('#patientMain').innerHTML='<div class="card"><h2>Link inválido</h2><p>Esse link não funciona mais. Peça um novo link à clínica.</p></div>'}
+    return;
+  }
+  if(!DB){showScreen('login');setLoginMsg('Não consegui conectar ao banco. Recarregue a página.');return}
+  const r=await DB.auth.getSession();
+  if(!r.data.session){showScreen('login');return}
+  await enterPhysio();
+}
+boot();
+</script>
+
+</body>
+</html>
